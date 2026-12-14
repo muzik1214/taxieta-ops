@@ -1,0 +1,480 @@
+{
+  "_meta": {
+    "data": "synthetic TLC-shaped",
+    "rows_train": 235387,
+    "rows_valid": 26155,
+    "rows_holdout": 43546,
+    "tensorflow": "2.22.0",
+    "keras": "3.16.0",
+    "python": "3.12.3",
+    "cpu_count": 4,
+    "gpus": 0,
+    "epochs_per_training_run": 8
+  },
+  "pandas": {
+    "haversine_100k_rows_vectorised_ms": 4.2,
+    "haversine_100k_rows_row_apply_ms": 1816.0,
+    "speedup": 427,
+    "raw_200k_rows_memory_mb": 36.4,
+    "after_downcast_memory_mb": 24.0,
+    "clean_200k_rows_seconds": 0.15
+  },
+  "input_pipeline": {
+    "1_python_generator_per_row": {
+      "examples_per_s": 1386,
+      "examples": 102400
+    },
+    "2_tensor_slices_batch": {
+      "examples_per_s": 167651,
+      "examples": 235387
+    },
+    "3_cache_shuffle_batch_prefetch_epoch1": {
+      "examples_per_s": 81203,
+      "examples": 235387
+    },
+    "4_cache_shuffle_batch_prefetch_epoch2_cached": {
+      "examples_per_s": 99437,
+      "examples": 235387
+    },
+    "5_parquet_record_batches_streaming": {
+      "examples_per_s": 377381,
+      "examples": 235387
+    },
+    "6_index_shuffle_batch_gather_FINAL_epoch1": {
+      "examples_per_s": 1141746,
+      "examples": 235387
+    },
+    "7_index_shuffle_batch_gather_FINAL_epoch2": {
+      "examples_per_s": 1302434,
+      "examples": 235387
+    }
+  },
+  "architecture": {
+    "B_mlp_numeric_only": {
+      "holdout_mae": 5.986,
+      "holdout_rmse": 10.309,
+      "holdout_p90_ae": 13.782,
+      "holdout_bias": -0.964,
+      "train_seconds": 11.1,
+      "seconds_per_epoch": 1.38,
+      "val_mae_curve": [
+        6.512,
+        5.981,
+        5.974,
+        5.924,
+        5.907,
+        5.913,
+        5.908,
+        5.878
+      ],
+      "params": 4638
+    },
+    "C_mlp_plus_embeddings": {
+      "holdout_mae": 5.929,
+      "holdout_rmse": 10.216,
+      "holdout_p90_ae": 13.71,
+      "holdout_bias": -1.001,
+      "train_seconds": 11.8,
+      "seconds_per_epoch": 1.48,
+      "val_mae_curve": [
+        6.411,
+        5.971,
+        5.961,
+        5.922,
+        5.921,
+        5.952,
+        5.939,
+        5.892
+      ],
+      "params": 23374
+    },
+    "D_plus_residual_blocks": {
+      "holdout_mae": 5.919,
+      "holdout_rmse": 10.205,
+      "holdout_p90_ae": 14.085,
+      "holdout_bias": 0.265,
+      "train_seconds": 76.5,
+      "seconds_per_epoch": 9.56,
+      "val_mae_curve": [
+        6.251,
+        5.932,
+        6.066,
+        6.169,
+        5.917,
+        5.938,
+        6.004,
+        5.962
+      ],
+      "params": 813646
+    },
+    "E_plus_zone_pair_target_encoding_FINAL": {
+      "holdout_mae": 5.929,
+      "holdout_rmse": 10.184,
+      "holdout_p90_ae": 13.913,
+      "holdout_bias": 0.503,
+      "train_seconds": 84.0,
+      "seconds_per_epoch": 10.5,
+      "val_mae_curve": [
+        6.186,
+        6.305,
+        6.419,
+        6.323,
+        6.045,
+        6.163,
+        5.901,
+        5.967
+      ],
+      "params": 813904
+    }
+  },
+  "loss_and_target": {
+    "mse_loss": {
+      "holdout_mae": 5.958,
+      "holdout_rmse": 10.028,
+      "holdout_p90_ae": 14.051,
+      "holdout_bias": 0.761,
+      "train_seconds": 81.7,
+      "seconds_per_epoch": 10.21,
+      "val_mae_curve": [
+        6.132,
+        6.968,
+        5.997,
+        7.077,
+        6.258,
+        6.458,
+        6.191,
+        5.98
+      ],
+      "params": 813904
+    },
+    "mae_loss": {
+      "holdout_mae": 5.935,
+      "holdout_rmse": 10.234,
+      "holdout_p90_ae": 14.015,
+      "holdout_bias": 0.255,
+      "train_seconds": 70.8,
+      "seconds_per_epoch": 8.85,
+      "val_mae_curve": [
+        6.093,
+        5.983,
+        6.758,
+        6.04,
+        6.081,
+        5.981,
+        5.915,
+        5.981
+      ],
+      "params": 813904
+    },
+    "huber_loss_FINAL": {
+      "holdout_mae": 5.929,
+      "holdout_rmse": 10.184,
+      "holdout_p90_ae": 13.913,
+      "holdout_bias": 0.503,
+      "train_seconds": 70.1,
+      "seconds_per_epoch": 8.76,
+      "val_mae_curve": [
+        6.186,
+        6.305,
+        6.419,
+        6.323,
+        6.045,
+        6.163,
+        5.901,
+        5.967
+      ],
+      "params": 813904
+    },
+    "huber_loss_head_bias_zero": {
+      "holdout_mae": 6.606,
+      "holdout_rmse": 11.303,
+      "holdout_p90_ae": 15.372,
+      "holdout_bias": 2.951,
+      "train_seconds": 62.6,
+      "seconds_per_epoch": 7.82,
+      "val_mae_curve": [
+        6.736,
+        6.043,
+        8.653,
+        6.347,
+        6.489,
+        7.341,
+        7.033,
+        6.725
+      ],
+      "params": 813904
+    }
+  },
+  "optimizer": {
+    "constant_lr_2e-3": {
+      "holdout_mae": 6.239,
+      "holdout_rmse": 10.724,
+      "holdout_p90_ae": 15.159,
+      "holdout_bias": 1.737,
+      "train_seconds": 60.4,
+      "seconds_per_epoch": 7.55,
+      "val_mae_curve": [
+        6.018,
+        6.622,
+        6.301,
+        6.035,
+        5.921,
+        6.114,
+        6.352,
+        6.348
+      ],
+      "params": 813904
+    },
+    "warmup_cosine_2e-3_FINAL": {
+      "holdout_mae": 5.929,
+      "holdout_rmse": 10.184,
+      "holdout_p90_ae": 13.913,
+      "holdout_bias": 0.503,
+      "train_seconds": 88.5,
+      "seconds_per_epoch": 11.06,
+      "val_mae_curve": [
+        6.186,
+        6.305,
+        6.419,
+        6.323,
+        6.045,
+        6.163,
+        5.901,
+        5.967
+      ],
+      "params": 813904
+    },
+    "warmup_cosine_8e-3": {
+      "holdout_mae": 6.331,
+      "holdout_rmse": 10.936,
+      "holdout_p90_ae": 15.082,
+      "holdout_bias": 2.117,
+      "train_seconds": 75.4,
+      "seconds_per_epoch": 9.42,
+      "val_mae_curve": [
+        6.634,
+        8.189,
+        7.022,
+        5.993,
+        7.044,
+        6.05,
+        6.117,
+        6.304
+      ],
+      "params": 813904
+    }
+  },
+  "batch_size": {
+    "batch_512_lr_0.001": {
+      "holdout_mae": 5.849,
+      "holdout_rmse": 10.026,
+      "holdout_p90_ae": 13.775,
+      "holdout_bias": 0.438,
+      "train_seconds": 146.9,
+      "seconds_per_epoch": 18.37,
+      "val_mae_curve": [
+        6.431,
+        6.303,
+        5.994,
+        5.977,
+        6.138,
+        5.988,
+        6.048,
+        5.982
+      ],
+      "params": 813904
+    },
+    "batch_2048_lr_0.002": {
+      "holdout_mae": 5.897,
+      "holdout_rmse": 10.12,
+      "holdout_p90_ae": 14.053,
+      "holdout_bias": 0.647,
+      "train_seconds": 88.9,
+      "seconds_per_epoch": 11.12,
+      "val_mae_curve": [
+        6.369,
+        6.017,
+        6.551,
+        6.151,
+        6.271,
+        6.184,
+        5.991,
+        6.003
+      ],
+      "params": 813904
+    },
+    "batch_4096_lr_0.002": {
+      "holdout_mae": 5.929,
+      "holdout_rmse": 10.184,
+      "holdout_p90_ae": 13.913,
+      "holdout_bias": 0.503,
+      "train_seconds": 82.5,
+      "seconds_per_epoch": 10.32,
+      "val_mae_curve": [
+        6.186,
+        6.305,
+        6.419,
+        6.323,
+        6.045,
+        6.163,
+        5.901,
+        5.967
+      ],
+      "params": 813904
+    },
+    "batch_16384_lr_0.004": {
+      "holdout_mae": 6.121,
+      "holdout_rmse": 10.234,
+      "holdout_p90_ae": 13.924,
+      "holdout_bias": 1.453,
+      "train_seconds": 60.6,
+      "seconds_per_epoch": 7.58,
+      "val_mae_curve": [
+        10.93,
+        9.013,
+        6.509,
+        6.072,
+        6.328,
+        6.091,
+        6.141,
+        6.056
+      ],
+      "params": 813904
+    }
+  },
+  "xla": {
+    "jit_compile_off": {
+      "holdout_mae": 5.943,
+      "holdout_rmse": 10.265,
+      "holdout_p90_ae": 13.978,
+      "holdout_bias": 0.239,
+      "train_seconds": 27.0,
+      "seconds_per_epoch": 9.01,
+      "val_mae_curve": [
+        6.186,
+        6.05,
+        5.986
+      ],
+      "params": 813904
+    },
+    "jit_compile_on": {
+      "holdout_mae": 5.943,
+      "holdout_rmse": 10.265,
+      "holdout_p90_ae": 13.978,
+      "holdout_bias": 0.239,
+      "train_seconds": 30.8,
+      "seconds_per_epoch": 10.28,
+      "val_mae_curve": [
+        6.186,
+        6.05,
+        5.986
+      ],
+      "params": 813904
+    }
+  },
+  "serving": {
+    "savedmodel_batch_1": {
+      "p50_ms": 1.61,
+      "p95_ms": 2.09
+    },
+    "keras_predict_batch_1": {
+      "p50_ms": 111.92
+    },
+    "savedmodel_batch_32": {
+      "p50_ms": 1.92,
+      "p95_ms": 2.36
+    },
+    "keras_predict_batch_32": {
+      "p50_ms": 105.42
+    },
+    "savedmodel_batch_256": {
+      "p50_ms": 6.2,
+      "p95_ms": 8.09
+    },
+    "savedmodel_batch_1024": {
+      "p50_ms": 12.77,
+      "p95_ms": 17.06
+    },
+    "feature_transform_1_row": {
+      "p50_ms": 0.97
+    }
+  },
+  "width": {
+    "hidden_64_blocks_1_batch_2048": {
+      "holdout_mae": 5.945,
+      "holdout_rmse": 10.174,
+      "holdout_p90_ae": 14.266,
+      "holdout_bias": -0.204,
+      "train_seconds": 16.1,
+      "seconds_per_epoch": 2.01,
+      "val_mae_curve": [
+        6.385,
+        6.247,
+        5.961,
+        6.231,
+        6.05,
+        6.072,
+        6.049,
+        6.045
+      ],
+      "params": 29008
+    },
+    "hidden_64_blocks_2_batch_2048": {
+      "holdout_mae": 5.905,
+      "holdout_rmse": 10.147,
+      "holdout_p90_ae": 14.184,
+      "holdout_bias": -0.33,
+      "train_seconds": 22.0,
+      "seconds_per_epoch": 2.76,
+      "val_mae_curve": [
+        6.614,
+        6.136,
+        6.081,
+        6.077,
+        6.005,
+        6.043,
+        6.028,
+        6.007
+      ],
+      "params": 45712
+    },
+    "hidden_128_blocks_2_batch_2048": {
+      "holdout_mae": 5.981,
+      "holdout_rmse": 10.3,
+      "holdout_p90_ae": 14.542,
+      "holdout_bias": 0.22,
+      "train_seconds": 33.2,
+      "seconds_per_epoch": 4.14,
+      "val_mae_curve": [
+        6.439,
+        5.925,
+        6.11,
+        6.132,
+        6.279,
+        6.055,
+        6.1,
+        6.048
+      ],
+      "params": 148432
+    },
+    "hidden_256_blocks_3_batch_2048": {
+      "holdout_mae": 5.897,
+      "holdout_rmse": 10.12,
+      "holdout_p90_ae": 14.053,
+      "holdout_bias": 0.647,
+      "train_seconds": 91.3,
+      "seconds_per_epoch": 11.42,
+      "val_mae_curve": [
+        6.369,
+        6.017,
+        6.551,
+        6.151,
+        6.271,
+        6.184,
+        5.991,
+        6.003
+      ],
+      "params": 813904
+    }
+  }
+}

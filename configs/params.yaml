@@ -1,0 +1,55 @@
+# Single source of truth for pipeline parameters.
+# Airflow, Kubeflow and local runs all read this file, so a change here is a reviewed PR.
+
+data:
+  source_url: https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{year}-{month:02d}.parquet
+  zone_lookup_url: https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv
+  train_months: ["2023-01", "2023-02", "2023-03", "2023-04", "2023-05", "2023-06",
+                 "2023-07", "2023-08", "2023-09", "2023-10", "2023-11", "2023-12"]
+  holdout_months: ["2024-01"]
+  sample_rows_per_month: 400000   # keeps a laptop run under a few minutes; null = use all rows
+
+cleaning:
+  min_duration_min: 1.0
+  max_duration_min: 180.0
+  min_distance_mi: 0.05
+  max_distance_mi: 100.0
+  max_passengers: 6
+  min_fare_usd: 0.0
+  max_speed_mph: 80.0
+
+features:
+  target: duration_min
+  categorical: [pu_location_id, do_location_id, vendor_id, pu_borough, do_borough]
+  numeric: [trip_distance, log_trip_distance, centroid_distance_mi, passenger_count,
+            hour_sin, hour_cos, dow_sin, dow_cos, month_sin, month_cos,
+            is_weekend, is_rush_hour, is_holiday, is_airport_trip, zone_pair_te]
+  target_encoding_smoothing: 50
+
+model:
+  embedding_dims: {pu_location_id: 16, do_location_id: 16, vendor_id: 2, pu_borough: 3, do_borough: 3}
+  hidden_units: 64        # right-sized: see docs/OPTIMIZATION.md section 4
+  residual_blocks: 2
+  dropout: 0.15
+  l2: 1.0e-5
+  huber_delta: 5.0
+
+training:
+  batch_size: 2048        # see docs/OPTIMIZATION.md section 5
+  epochs: 30
+  learning_rate: 2.0e-3
+  weight_decay: 1.0e-4
+  warmup_epochs: 1
+  early_stopping_patience: 4
+  mixed_precision: auto   # "auto" = on when a GPU is present, otherwise float32
+  seed: 42
+
+registry:
+  model_name: taxieta-duration
+  champion_alias: champion
+  challenger_alias: challenger
+  promotion_min_improvement: 0.01   # challenger must beat champion MAE by at least 1%
+
+monitoring:
+  drift_share_threshold: 0.3   # retrain when >30% of monitored columns drift
+  mae_degradation_threshold: 0.10

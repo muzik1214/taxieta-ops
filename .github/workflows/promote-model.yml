@@ -1,0 +1,57 @@
+name: Promote model
+
+# A model release is a reviewed change to deploy/model-release.yaml (often opened by the
+# lifecycle agent). Merging it runs this workflow: canary first, then the champion alias moves.
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/model-release.yaml"]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
+          cluster-name: ${{ vars.AKS_NAME }}
+      - uses: azure/setup-helm@v4
+      - name: Read release file
+        id: rel
+        run: |
+          echo "version=$(yq '.champion_version' deploy/model-release.yaml)" >> "$GITHUB_OUTPUT"
+          echo "weight=$(yq '.canary_weight' deploy/model-release.yaml)" >> "$GITHUB_OUTPUT"
+      - name: Deploy canary serving the challenger
+        if: steps.rel.outputs.weight != '0'
+        run: |
+          helm upgrade --install taxieta-api-canary deploy/helm/taxieta-api -n taxieta \
+            --set ingress.canary.enabled=true --set ingress.canary.weight=${{ steps.rel.outputs.weight }} \
+            --set model.alias=challenger --set autoscaling.minReplicas=1 \
+            --set image.repository=${{ vars.ACR_NAME }}.azurecr.io/taxieta-api \
+            --set model.fetchImage=${{ vars.ACR_NAME }}.azurecr.io/taxieta-train \
+            --set image.tag=${{ vars.CURRENT_IMAGE_TAG }} --set ingress.host=api.${{ vars.BASE_DOMAIN }} --wait
+      - name: Watch canary for 15 minutes
+        if: steps.rel.outputs.weight != '0'
+        run: python scripts/canary_check.py --prometheus ${{ vars.PROMETHEUS_URL }} --minutes 15
+      - uses: astral-sh/setup-uv@v6
+      - run: uv pip install --system -e .
+      - name: Move champion alias in MLflow
+        env:
+          TAXIETA_MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI }}
+        run: python -c "from taxieta.registry import promote; promote('${{ steps.rel.outputs.version }}')"
+      - name: Restart prod to load the new champion, remove canary
+        run: |
+          kubectl -n taxieta rollout restart deploy/taxieta-api
+          kubectl -n taxieta rollout status deploy/taxieta-api --timeout=10m
+          helm uninstall taxieta-api-canary -n taxieta || true

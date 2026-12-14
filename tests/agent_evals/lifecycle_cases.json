@@ -1,0 +1,254 @@
+[
+ {
+  "id": "stable-month",
+  "expected_retrain": false,
+  "evidence": {
+   "month": "2024-06",
+   "drift": {
+    "psi": {
+     "trip_distance": 0.01,
+     "centroid_distance_mi": 0.01,
+     "hour_sin": 0.01,
+     "is_rush_hour": 0.01,
+     "zone_pair_te": 0.01,
+     "duration_min": 0.01,
+     "pu_borough": 0.01,
+     "do_borough": 0.01,
+     "vendor_id": 0.01
+    },
+    "schema_changes": {
+     "missing": [],
+     "new": [],
+     "optional_present": []
+    },
+    "reasons": [],
+    "retrain_recommended": false,
+    "performance": {
+     "reference_mae": 5.9,
+     "current_mae": 6.0,
+     "relative_change": 0.017
+    }
+   },
+   "champion": {
+    "alias": "champion",
+    "version": "3",
+    "metrics": {
+     "holdout_mae": 5.9,
+     "holdout_rmse": 10.1
+    }
+   }
+  }
+ },
+ {
+  "id": "congestion-pricing-schema-change",
+  "expected_retrain": true,
+  "evidence": {
+   "month": "2025-01",
+   "drift": {
+    "psi": {
+     "trip_distance": 0.01,
+     "centroid_distance_mi": 0.01,
+     "hour_sin": 0.01,
+     "is_rush_hour": 0.01,
+     "zone_pair_te": 0.01,
+     "duration_min": 0.04,
+     "pu_borough": 0.03,
+     "do_borough": 0.01,
+     "vendor_id": 0.01
+    },
+    "schema_changes": {
+     "missing": [],
+     "new": [],
+     "optional_present": [
+      "cbd_congestion_fee"
+     ]
+    },
+    "reasons": [
+     "new optional columns appeared: ['cbd_congestion_fee']"
+    ],
+    "retrain_recommended": true,
+    "performance": {
+     "reference_mae": 5.85,
+     "current_mae": 6.4,
+     "relative_change": 0.095
+    }
+   },
+   "champion": {
+    "alias": "champion",
+    "version": "3",
+    "metrics": {
+     "holdout_mae": 5.9,
+     "holdout_rmse": 10.1
+    }
+   }
+  }
+ },
+ {
+  "id": "major-psi-duration",
+  "expected_retrain": true,
+  "evidence": {
+   "month": "2024-09",
+   "drift": {
+    "psi": {
+     "trip_distance": 0.01,
+     "centroid_distance_mi": 0.01,
+     "hour_sin": 0.01,
+     "is_rush_hour": 0.01,
+     "zone_pair_te": 0.12,
+     "duration_min": 0.34,
+     "pu_borough": 0.01,
+     "do_borough": 0.01,
+     "vendor_id": 0.01
+    },
+    "schema_changes": {
+     "missing": [],
+     "new": [],
+     "optional_present": []
+    },
+    "reasons": [
+     "major PSI shift (>= 0.25) in: duration_min"
+    ],
+    "retrain_recommended": true,
+    "performance": {
+     "reference_mae": 5.9,
+     "current_mae": 6.9,
+     "relative_change": 0.17
+    }
+   },
+   "champion": {
+    "alias": "champion",
+    "version": "3",
+    "metrics": {
+     "holdout_mae": 5.9,
+     "holdout_rmse": 10.1
+    }
+   }
+  }
+ },
+ {
+  "id": "minor-seasonal-shift",
+  "expected_retrain": false,
+  "evidence": {
+   "month": "2024-12",
+   "drift": {
+    "psi": {
+     "trip_distance": 0.01,
+     "centroid_distance_mi": 0.01,
+     "hour_sin": 0.12,
+     "is_rush_hour": 0.11,
+     "zone_pair_te": 0.01,
+     "duration_min": 0.01,
+     "pu_borough": 0.01,
+     "do_borough": 0.01,
+     "vendor_id": 0.01
+    },
+    "schema_changes": {
+     "missing": [],
+     "new": [],
+     "optional_present": []
+    },
+    "reasons": [],
+    "retrain_recommended": false,
+    "performance": {
+     "reference_mae": 5.9,
+     "current_mae": 6.1,
+     "relative_change": 0.034
+    }
+   },
+   "champion": {
+    "alias": "champion",
+    "version": "3",
+    "metrics": {
+     "holdout_mae": 5.9,
+     "holdout_rmse": 10.1
+    }
+   }
+  }
+ },
+ {
+  "id": "mae-degradation-no-psi",
+  "expected_retrain": true,
+  "evidence": {
+   "month": "2024-11",
+   "drift": {
+    "psi": {
+     "trip_distance": 0.01,
+     "centroid_distance_mi": 0.01,
+     "hour_sin": 0.01,
+     "is_rush_hour": 0.01,
+     "zone_pair_te": 0.01,
+     "duration_min": 0.01,
+     "pu_borough": 0.01,
+     "do_borough": 0.01,
+     "vendor_id": 0.01
+    },
+    "schema_changes": {
+     "missing": [],
+     "new": [],
+     "optional_present": []
+    },
+    "reasons": [
+     "champion MAE degraded 14.0%"
+    ],
+    "retrain_recommended": true,
+    "performance": {
+     "reference_mae": 5.9,
+     "current_mae": 6.73,
+     "relative_change": 0.14
+    }
+   },
+   "champion": {
+    "alias": "champion",
+    "version": "3",
+    "metrics": {
+     "holdout_mae": 5.9,
+     "holdout_rmse": 10.1
+    }
+   }
+  }
+ },
+ {
+  "id": "missing-columns",
+  "expected_retrain": true,
+  "evidence": {
+   "month": "2025-03",
+   "drift": {
+    "psi": {
+     "trip_distance": 0.01,
+     "centroid_distance_mi": 0.01,
+     "hour_sin": 0.01,
+     "is_rush_hour": 0.01,
+     "zone_pair_te": 0.01,
+     "duration_min": 0.01,
+     "pu_borough": 0.01,
+     "do_borough": 0.01,
+     "vendor_id": 0.01
+    },
+    "schema_changes": {
+     "missing": [
+      "passenger_count"
+     ],
+     "new": [
+      "passenger_cnt"
+     ],
+     "optional_present": [
+      "cbd_congestion_fee"
+     ]
+    },
+    "reasons": [
+     "expected columns missing: ['passenger_count']"
+    ],
+    "retrain_recommended": true,
+    "performance": null
+   },
+   "champion": {
+    "alias": "champion",
+    "version": "3",
+    "metrics": {
+     "holdout_mae": 5.9,
+     "holdout_rmse": 10.1
+    }
+   }
+  }
+ }
+]

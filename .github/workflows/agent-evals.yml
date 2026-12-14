@@ -1,0 +1,33 @@
+name: Agent evals
+
+# Scores the lifecycle agent's judgement against labelled cases with the real LLM.
+# Runs on prompt/agent changes in this repo (not forks) and weekly to catch provider drift.
+on:
+  push:
+    branches: [main]
+    paths: ["src/taxieta/agents/**", "tests/agent_evals/**"]
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    if: github.repository_owner == 'muzik1214'
+    runs-on: ubuntu-latest
+    environment: evals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv pip install --system -e ".[agents,train]"
+      - name: Run evals
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          TAXIETA_LLM_PROVIDER: huggingface
+        run: python -m taxieta.agents.evals | tee eval.json
+      - name: Gate on accuracy
+        run: python -c "import json,sys; r=json.load(open('eval.json')); sys.exit(0 if r['decision_accuracy']>=0.8 and r['parse_rate']==1.0 else 1)"

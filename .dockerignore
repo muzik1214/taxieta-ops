@@ -1,0 +1,10 @@
+.git
+.venv
+data
+artifacts
+mlruns
+mlflow.db
+reports
+**/__pycache__
+*.parquet
+infra/terraform/.terraform

@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, type-check, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv pip install --system -e ".[train,serve,monitor,agents,dev]"
+      - name: Ruff lint
+        run: ruff check src tests pipelines scripts
+      - name: Ruff format
+        run: ruff format --check src tests pipelines scripts
+      - name: Mypy
+        run: mypy
+      - name: Unit tests
+        run: pytest -m "not slow" --junitxml=reports/junit-unit.xml
+        env:
+          TF_CPP_MIN_LOG_LEVEL: "2"
+      - name: End-to-end training test (synthetic data)
+        run: pytest -m slow --junitxml=reports/junit-slow.xml
+      - name: Compile Kubeflow pipeline
+        run: python pipelines/kubeflow/pipeline.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: reports/
+
+  secrets-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  iac:
+    name: Terraform and Helm checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive infra/terraform
+      - run: terraform -chdir=infra/terraform init -backend=false && terraform -chdir=infra/terraform validate
+      - uses: azure/setup-helm@v4
+      - run: helm lint deploy/helm/taxieta-api && helm template t deploy/helm/taxieta-api > /dev/null
+
+  images:
+    name: Build and scan images
+    runs-on: ubuntu-latest
+    needs: quality
+    strategy:
+      matrix:
+        image: [api, train, agents]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.image }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/${{ matrix.image }}.Dockerfile
+          tags: taxieta-${{ matrix.image }}:ci
+          load: true
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - name: Trivy scan (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: taxieta-${{ matrix.image }}:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

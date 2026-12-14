@@ -1,0 +1,45 @@
+image:
+  repository: taxietaacr.azurecr.io/taxieta-api   # overridden by CD with the real ACR + git SHA
+  tag: latest
+  pullPolicy: IfNotPresent
+
+tfServing:
+  image: tensorflow/serving:2.18.0
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {cpu: "2", memory: 2Gi}
+
+# Init container pulls the model by registry alias, so promotion = alias move + rollout restart.
+model:
+  alias: champion
+  mlflowTrackingUri: http://mlflow.mlops.svc.cluster.local:5000
+  fetchImage: taxietaacr.azurecr.io/taxieta-train   # has taxieta + mlflow installed
+
+replicaCount: 2
+
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits: {cpu: "1", memory: 1Gi}
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 65
+
+serviceAccount:
+  # Azure Workload Identity: the pod gets an Entra ID token, no secrets mounted.
+  name: taxieta-api
+  azureClientId: ""
+
+ingress:
+  enabled: true
+  className: nginx
+  host: taxieta.example.com
+  # Canary release: deploy a second release with canary.enabled=true and a weight.
+  canary:
+    enabled: false
+    weight: 10
+
+podDisruptionBudget:
+  minAvailable: 1

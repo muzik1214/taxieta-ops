@@ -1,0 +1,89 @@
+name: CD
+
+# Runs only on main (never on PRs, so forks cannot reach cloud credentials).
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "docker/**", "deploy/helm/**", "configs/**", "pyproject.toml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # OIDC token for Azure login: no stored client secret
+  contents: read
+
+env:
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az acr login --name ${{ vars.ACR_NAME }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and push images
+        run: |
+          for img in api train agents; do
+            docker buildx build -f docker/$img.Dockerfile \
+              -t ${{ vars.ACR_NAME }}.azurecr.io/taxieta-$img:$IMAGE_TAG --push .
+          done
+
+  deploy-staging:
+    needs: build-push
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
+          cluster-name: ${{ vars.AKS_NAME }}
+      - uses: azure/setup-helm@v4
+      - name: Helm upgrade (staging)
+        run: |
+          helm upgrade --install taxieta-api deploy/helm/taxieta-api -n taxieta-staging --create-namespace \
+            --set image.repository=${{ vars.ACR_NAME }}.azurecr.io/taxieta-api \
+            --set model.fetchImage=${{ vars.ACR_NAME }}.azurecr.io/taxieta-train \
+            --set image.tag=$IMAGE_TAG --set model.alias=challenger \
+            --set ingress.host=staging.${{ vars.BASE_DOMAIN }} \
+            --wait --timeout 10m
+      - name: Smoke test
+        run: python scripts/smoke_test.py --url https://staging.${{ vars.BASE_DOMAIN }}
+
+  deploy-prod:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: prod   # protected environment: requires a reviewer's approval
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ vars.AKS_RESOURCE_GROUP }}
+          cluster-name: ${{ vars.AKS_NAME }}
+      - uses: azure/setup-helm@v4
+      - name: Helm upgrade (prod)
+        run: |
+          helm upgrade --install taxieta-api deploy/helm/taxieta-api -n taxieta --create-namespace \
+            --set image.repository=${{ vars.ACR_NAME }}.azurecr.io/taxieta-api \
+            --set model.fetchImage=${{ vars.ACR_NAME }}.azurecr.io/taxieta-train \
+            --set image.tag=$IMAGE_TAG --set model.alias=champion \
+            --set ingress.host=api.${{ vars.BASE_DOMAIN }} \
+            --wait --timeout 10m --atomic   # --atomic rolls back automatically if pods never get ready
+      - name: Smoke test
+        run: python scripts/smoke_test.py --url https://api.${{ vars.BASE_DOMAIN }}

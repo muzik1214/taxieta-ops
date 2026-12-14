@@ -1,0 +1,6 @@
+# The production model, as code. The lifecycle agent proposes changes to this file
+# in a PR; merging it (after the `prod` environment approval) runs promote-model.yml,
+# which moves the MLflow `champion` alias and restarts the API to pick it up.
+model_name: taxieta-duration
+champion_version: "1"
+canary_weight: 0

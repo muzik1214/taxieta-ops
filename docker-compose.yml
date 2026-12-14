@@ -1,0 +1,62 @@
+# Local platform: the same services that run on AKS, minus Kubernetes.
+#   make train-synthetic && make fetch-model && docker compose up --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mlflow
+      POSTGRES_PASSWORD: mlflow          # local only; on Azure this comes from Key Vault
+      POSTGRES_DB: mlflow
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlflow"]
+      interval: 5s
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.1.0
+    command: >
+      sh -c "pip install --quiet psycopg2-binary &&
+             mlflow server --host 0.0.0.0 --port 5000
+             --backend-store-uri postgresql://mlflow:mlflow@postgres:5432/mlflow
+             --artifacts-destination /mlartifacts"
+    ports: ["5000:5000"]
+    volumes: [mlartifacts:/mlartifacts]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  tf-serving:
+    image: tensorflow/serving:2.18.0
+    environment:
+      MODEL_NAME: taxieta
+    volumes:
+      - ./artifacts/serving/tfserving/taxieta:/models/taxieta:ro
+    ports: ["8501:8501"]
+
+  api:
+    build: {context: ., dockerfile: docker/api.Dockerfile}
+    environment:
+      TAXIETA_SERVING_BACKEND: tfserving
+      TAXIETA_TF_SERVING_URL: http://tf-serving:8501/v1/models/taxieta:predict
+      TAXIETA_MODEL_DIR: /models
+      TAXIETA_PREDICTION_LOG_DIR: /logs
+    volumes:
+      - ./artifacts/serving:/models:ro
+      - ./data/prediction_logs:/logs
+    ports: ["8080:8080"]
+    depends_on: [tf-serving]
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    volumes: [./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes: [./deploy/monitoring/grafana:/etc/grafana/provisioning:ro]
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:
+  mlartifacts:

@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "taxieta.fullname" . }}
+  labels: {{- include "taxieta.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ include "taxieta.fullname" . }}
+  template:
+    metadata:
+      labels:
+        {{- include "taxieta.labels" . | nindent 8 }}
+        azure.workload.identity/use: "true"
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      volumes:
+        - name: model
+          emptyDir: {}
+      initContainers:
+        - name: fetch-model
+          image: {{ .Values.model.fetchImage }}:{{ .Values.image.tag }}
+          args: ["taxieta.serving.fetch_model", "--out", "/models", "--alias", "{{ .Values.model.alias }}"]
+          env:
+            - {name: TAXIETA_MLFLOW_TRACKING_URI, value: {{ .Values.model.mlflowTrackingUri | quote }}}
+          volumeMounts: [{name: model, mountPath: /models}]
+      containers:
+        - name: gateway
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: TAXIETA_SERVING_BACKEND, value: tfserving}
+            - {name: TAXIETA_TF_SERVING_URL, value: "http://localhost:8501/v1/models/taxieta:predict"}
+            - {name: TAXIETA_MODEL_DIR, value: /models}
+          volumeMounts: [{name: model, mountPath: /models, readOnly: true}]
+          readinessProbe:
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: false}
+        - name: tf-serving
+          image: {{ .Values.tfServing.image }}
+          args: ["--model_name=taxieta", "--model_base_path=/models/tfserving/taxieta",
+                 "--rest_api_port=8501", "--monitoring_config_file="]
+          ports: [{name: tfs-rest, containerPort: 8501}]
+          volumeMounts: [{name: model, mountPath: /models, readOnly: true}]
+          readinessProbe:
+            httpGet: {path: /v1/models/taxieta, port: tfs-rest}
+            periodSeconds: 5
+          resources: {{- toYaml .Values.tfServing.resources | nindent 12 }}

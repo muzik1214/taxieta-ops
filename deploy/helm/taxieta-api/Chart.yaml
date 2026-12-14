@@ -1,0 +1,6 @@
+apiVersion: v2
+name: taxieta-api
+description: TaxiETA prediction API (FastAPI gateway + TF Serving sidecar)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

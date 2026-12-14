@@ -1,0 +1,267 @@
+# PIPELINE DEFINITION
+# Name: taxieta-training
+# Description: Train, evaluate and register the TaxiETA model
+# Inputs:
+#    epochs: int [Default: 0.0]
+#    min_months: int [Default: 6.0]
+#    trigger: str [Default: 'manual']
+components:
+  comp-register-if-better:
+    executorLabel: exec-register-if-better
+    inputDefinitions:
+      parameters:
+        train_summary:
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: STRING
+  comp-train:
+    executorLabel: exec-train
+    inputDefinitions:
+      parameters:
+        epochs:
+          parameterType: NUMBER_INTEGER
+        trigger:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        metrics:
+          artifactType:
+            schemaTitle: system.Metrics
+            schemaVersion: 0.0.1
+      parameters:
+        Output:
+          parameterType: STRING
+  comp-validate-data:
+    executorLabel: exec-validate-data
+    inputDefinitions:
+      parameters:
+        min_months:
+          parameterType: NUMBER_INTEGER
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: NUMBER_INTEGER
+deploymentSpec:
+  executors:
+    exec-register-if-better:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - register_if_better
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.3'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef register_if_better(train_summary: str) -> str:\n    \"\"\"Register\
+          \ as challenger only when it beats the GBM baseline; promotion is a separate,\
+          \ gated step.\"\"\"\n    import json\n\n    from taxieta.registry import\
+          \ register_challenger\n\n    s = json.loads(train_summary)\n    if not s[\"\
+          beats_baseline\"]:\n        return \"rejected: did not beat baseline\"\n\
+          \    return register_challenger(s[\"model_uri\"], s[\"run_id\"])\n\n"
+        env:
+        - name: TAXIETA_MLFLOW_TRACKING_URI
+          value: http://mlflow.mlops.svc.cluster.local:5000
+        - name: TAXIETA_DATA_DIR
+          value: /data
+        image: taxietaacr.azurecr.io/taxieta-train:latest
+    exec-train:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - train
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.3'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef train(epochs: int, trigger: str, metrics: dsl.Output[dsl.Metrics])\
+          \ -> str:\n    import json\n    from pathlib import Path\n\n    from taxieta.models.train\
+          \ import run_training\n\n    out = run_training(silver_dir=Path(\"/data/silver\"\
+          ), epochs=epochs or None, register=False,\n                       tags={\"\
+          trigger\": trigger})\n    for k, v in out[\"tensorflow\"].items():\n   \
+          \     metrics.log_metric(f\"tf_{k}\", v)\n    for k, v in out[\"baseline\"\
+          ].items():\n        metrics.log_metric(f\"baseline_{k}\", v)\n    return\
+          \ json.dumps(out, default=str)\n\n"
+        env:
+        - name: TAXIETA_MLFLOW_TRACKING_URI
+          value: http://mlflow.mlops.svc.cluster.local:5000
+        - name: TAXIETA_DATA_DIR
+          value: /data
+        image: taxietaacr.azurecr.io/taxieta-train:latest
+        resources:
+          cpuLimit: 8.0
+          cpuRequest: 4.0
+          memoryLimit: 25.769803776
+          memoryRequest: 17.179869184
+          resourceCpuLimit: '8'
+          resourceCpuRequest: '4'
+          resourceMemoryLimit: 24Gi
+          resourceMemoryRequest: 16Gi
+    exec-validate-data:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - validate_data
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'kfp==2.18.3'\
+          \ '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"3.9\"' && \"\
+          $0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef validate_data(min_months: int) -> int:\n    \"\"\"Fail fast if\
+          \ the silver layer is not ready for training.\"\"\"\n    from pathlib import\
+          \ Path\n\n    months = sorted(Path(\"/data/silver\").glob(\"*.parquet\"\
+          ))\n    if len(months) < min_months:\n        raise RuntimeError(f\"only\
+          \ {len(months)} silver months, need {min_months}\")\n    return len(months)\n\
+          \n"
+        env:
+        - name: TAXIETA_MLFLOW_TRACKING_URI
+          value: http://mlflow.mlops.svc.cluster.local:5000
+        - name: TAXIETA_DATA_DIR
+          value: /data
+        image: taxietaacr.azurecr.io/taxieta-train:latest
+pipelineInfo:
+  description: Train, evaluate and register the TaxiETA model
+  name: taxieta-training
+root:
+  dag:
+    tasks:
+      register-if-better:
+        cachingOptions: {}
+        componentRef:
+          name: comp-register-if-better
+        dependentTasks:
+        - train
+        inputs:
+          parameters:
+            train_summary:
+              taskOutputParameter:
+                outputParameterKey: Output
+                producerTask: train
+        taskInfo:
+          name: register-if-better
+      train:
+        cachingOptions: {}
+        componentRef:
+          name: comp-train
+        dependentTasks:
+        - validate-data
+        inputs:
+          parameters:
+            epochs:
+              componentInputParameter: epochs
+            trigger:
+              componentInputParameter: trigger
+        taskInfo:
+          name: train
+      validate-data:
+        cachingOptions: {}
+        componentRef:
+          name: comp-validate-data
+        inputs:
+          parameters:
+            min_months:
+              componentInputParameter: min_months
+        taskInfo:
+          name: validate-data
+  inputDefinitions:
+    parameters:
+      epochs:
+        defaultValue: 0.0
+        isOptional: true
+        parameterType: NUMBER_INTEGER
+      min_months:
+        defaultValue: 6.0
+        isOptional: true
+        parameterType: NUMBER_INTEGER
+      trigger:
+        defaultValue: manual
+        isOptional: true
+        parameterType: STRING
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.3
+---
+platforms:
+  kubernetes:
+    deploymentSpec:
+      executors:
+        exec-register-if-better:
+          podMetadata:
+            labels:
+              azure.workload.identity/use: 'true'
+          pvcMount:
+          - constant: taxieta-lake
+            mountPath: /data
+            pvcNameParameter:
+              runtimeValue:
+                constant: taxieta-lake
+        exec-train:
+          podMetadata:
+            labels:
+              azure.workload.identity/use: 'true'
+          pvcMount:
+          - constant: taxieta-lake
+            mountPath: /data
+            pvcNameParameter:
+              runtimeValue:
+                constant: taxieta-lake
+        exec-validate-data:
+          podMetadata:
+            labels:
+              azure.workload.identity/use: 'true'
+          pvcMount:
+          - constant: taxieta-lake
+            mountPath: /data
+            pvcNameParameter:
+              runtimeValue:
+                constant: taxieta-lake

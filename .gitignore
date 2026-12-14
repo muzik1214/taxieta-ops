@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Data and run outputs: never in git (public repo, large files)
+data/
+artifacts/
+mlruns/
+mlartifacts/
+mlflow.db
+reports/
+*.parquet
+*.part
+
+# Secrets
+.env
+*.pem
+*.key
+
+# Terraform
+infra/terraform/.terraform/
+infra/terraform/.terraform.lock.hcl
+infra/terraform/*.tfstate*
+infra/terraform/terraform.tfvars
+infra/terraform/backend.hcl
+
+# Benchmarks keep their committed results; scratch output is ignored
+scripts/optimization/_scratch/

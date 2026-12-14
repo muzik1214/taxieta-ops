@@ -1,0 +1,9 @@
+# Copy to backend.hcl (git-ignored) after creating the state storage once:
+#   az group create -n rg-tfstate -l eastus2
+#   az storage account create -n <unique> -g rg-tfstate --sku Standard_LRS
+#   az storage container create -n tfstate --account-name <unique> --auth-mode login
+resource_group_name  = "rg-tfstate"
+storage_account_name = "<unique>"
+container_name       = "tfstate"
+key                  = "taxieta.tfstate"
+use_azuread_auth     = true

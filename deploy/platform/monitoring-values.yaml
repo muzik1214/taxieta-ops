@@ -1,0 +1,16 @@
+# prometheus-community/kube-prometheus-stack
+grafana:
+  adminPassword: ""   # from Key Vault
+prometheus:
+  prometheusSpec:
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+alertmanager:
+  config:
+    route:
+      receiver: taxieta-agents
+    receivers:
+      - name: taxieta-agents
+        webhook_configs:
+          # Alerts go to the incident-responder agent first, not straight to a human.
+          - url: http://taxieta-agents.agents.svc.cluster.local/alerts

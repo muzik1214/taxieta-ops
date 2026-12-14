@@ -1,0 +1,29 @@
+# ADLS Gen2 container mounted with the Azure Blob CSI driver (blobfuse2), authenticated by Workload Identity.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: taxieta-lake-__NAMESPACE__
+spec:
+  capacity: {storage: 1Ti}
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: azureblob-fuse-premium
+  csi:
+    driver: blob.csi.azure.com
+    volumeHandle: taxieta-lake-__NAMESPACE__
+    volumeAttributes:
+      storageaccount: __STORAGE__
+      containerName: lake   # folders inside: bronze/, silver/, reference/, reports/
+      protocol: fuse2
+      AzureStorageAuthType: WorkloadIdentity
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: taxieta-lake
+  namespace: __NAMESPACE__
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: azureblob-fuse-premium
+  volumeName: taxieta-lake-__NAMESPACE__
+  resources: {requests: {storage: 1Ti}}

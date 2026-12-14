@@ -1,0 +1,21 @@
+# apache-airflow/airflow
+executor: KubernetesExecutor
+dags:
+  gitSync:
+    enabled: true
+    repo: https://github.com/muzik1214/taxieta-ops.git
+    branch: main
+    subPath: pipelines/airflow/dags
+postgresql:
+  enabled: false
+data:
+  metadataSecretName: airflow-metadata   # connection string to Azure PostgreSQL, created from Key Vault
+env:
+  - {name: TAXIETA_MLFLOW_TRACKING_URI, value: "http://mlflow.mlops.svc.cluster.local:5000"}
+  - {name: TAXIETA_KFP_HOST, value: "http://ml-pipeline-ui.kubeflow.svc.cluster.local"}
+  - {name: TAXIETA_AGENTS_URL, value: "http://taxieta-agents.agents.svc.cluster.local"}
+workers:
+  serviceAccount:
+    name: airflow-worker
+    annotations:
+      azure.workload.identity/client-id: ""

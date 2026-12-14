@@ -1,0 +1,21 @@
+# community-charts/mlflow
+backendStore:
+  databaseMigration: true
+  postgres:
+    enabled: true
+    host: ""            # set by install script from Terraform output
+    port: 5432
+    database: mlflow
+    user: mlflow
+    # password injected from Key Vault via the CSI driver / existingSecret
+artifactRoot:
+  azureBlob:
+    enabled: true
+    container: mlflow
+    storageAccount: ""  # set from Terraform output
+serviceAccount:
+  name: mlflow
+  annotations:
+    azure.workload.identity/client-id: ""   # Workload Identity: no storage keys in the cluster
+podLabels:
+  azure.workload.identity/use: "true"
